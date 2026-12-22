@@ -1,4 +1,4 @@
- #  RoadGuard
+# 🚧 RoadGuard
 ### AI-Powered Road Damage Detection & Infrastructure Intelligence
 
 **Turning road images into actionable infrastructure intelligence.**
@@ -30,6 +30,8 @@ The platform is being developed to:
 - Identification of potholes and different road crack patterns.
 - Bounding-box localization of detected damage.
 - Image-based inference and model evaluation.
+- FastAPI endpoint for image-based road damage detection.
+- Structured JSON responses containing damage classes, confidence scores, and bounding-box coordinates.
 
 ### 2. Geospatial Intelligence *(In Development)*
 - GPS-based road damage localization.
@@ -87,12 +89,58 @@ The initial detection pipeline uses a sample of the RDD2022 road damage dataset.
 
 | Metric | Score |
 |---|---:|
-| Precision | 51.2% |
-| Recall | 33.6% |
-| mAP@50 | 32.8% |
-| mAP@50–95 | 14.2% |
+| Precision | 50.88% |
+| Recall | 33.11% |
+| mAP@50 | 32.70% |
+| mAP@50–95 | 14.09% |
 
-*These are preliminary baseline results. Further training, evaluation, and optimization are planned.*
+*These are preliminary baseline evaluation results. Further training, evaluation, and optimization are planned.*
+
+---
+
+## ⚙️ Backend & API
+
+RoadGuard currently includes a FastAPI backend connected to the trained YOLO11n detection model.
+
+### Available Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | API welcome message |
+| GET | `/health` | Backend health check |
+| POST | `/detect` | Detect road damage in an uploaded image |
+
+### Detection API Workflow
+
+1. Accepts an uploaded JPG or PNG image.
+2. Decodes the image using OpenCV.
+3. Runs inference using the trained YOLO11n model.
+4. Extracts detected damage categories and confidence scores.
+5. Returns bounding-box coordinates in JSON format.
+
+**Example response:**
+
+```json
+{
+  "filename": "road.jpg",
+  "total_detections": 1,
+  "detections": [
+    {
+      "class_id": 4,
+      "class_name": "pothole",
+      "confidence": 0.85,
+      "bounding_box": {
+        "x1": 120.0,
+        "y1": 90.0,
+        "x2": 340.0,
+        "y2": 280.0
+      }
+    }
+  ]
+}
+```
+
+*Example response for illustration; actual detections depend on the uploaded image.*
 
 ---
 
@@ -102,9 +150,10 @@ The initial detection pipeline uses a sample of the RDD2022 road damage dataset.
 |---|---|
 | Programming Language | Python |
 | Computer Vision | OpenCV |
-| Object Detection | Ultralytics YOLO |
+| Object Detection | Ultralytics YOLO11n |
 | Deep Learning | PyTorch |
 | Backend API | FastAPI |
+| API Server | Uvicorn |
 | Database | PostgreSQL |
 | Geospatial Database | PostGIS |
 | Version Control | Git & GitHub |
@@ -127,6 +176,8 @@ RoadGuard/
 │   ├── models/
 │   ├── schemas/
 │   ├── services/
+│   │   └── detection_service.py
+│   ├── __init__.py
 │   └── main.py
 │
 ├── database/
@@ -139,6 +190,7 @@ RoadGuard/
 ├── experiments/
 │   └── detection/
 │       ├── roadguard_baseline/
+│       ├── evaluation/
 │       └── predictions/
 │
 ├── intelligence/
@@ -150,7 +202,8 @@ RoadGuard/
 │   ├── validate_yolo.py
 │   ├── visualize_yolo.py
 │   ├── train.py
-│   └── predict.py
+│   ├── predict.py
+│   └── evaluate_model.py
 │
 ├── tests/
 ├── workers/
@@ -190,7 +243,7 @@ source .venv/bin/activate
 ```bash
 pip install --upgrade pip
 
-pip install ultralytics opencv-python matplotlib fastapi
+pip install ultralytics opencv-python matplotlib fastapi uvicorn python-multipart numpy
 ```
 
 ### 4. Prepare the dataset
@@ -227,29 +280,29 @@ After training:
 python scripts/predict.py
 ```
 
-*Note: The dataset and trained model weights are not included in the Git repository. You must provide the dataset locally before running the complete pipeline.*
+### 7. Start the RoadGuard API
 
----
+The API requires the trained model weights at:
 
-## 📊 Development Roadmap
+```text
+experiments/detection/roadguard_baseline/weights/best.pt
+```
 
-- [x] Initial project structure and development environment.
-- [x] RDD2022 sample dataset preparation.
-- [x] Dataset inspection and annotation analysis.
-- [x] JSON-to-YOLO annotation conversion.
-- [x] Training and validation dataset split.
-- [x] YOLO annotation validation.
-- [x] Bounding-box visualization.
-- [x] First YOLO11n baseline training.
-- [x] Initial validation and experiment reports.
-- [x] Image inference pipeline.
-- [ ] Improve detection precision and recall.
-- [ ] Experiment with larger YOLO architectures.
-- [ ] Implement video-based road damage detection.
-- [ ] Implement GPS-based damage localization.
-- [ ] Develop severity scoring and hotspot analysis.
-- [ ] Integrate AI services with the application backend.
-- [ ] Develop end-to-end maintenance tracking.
+Start the backend:
+
+```bash
+uvicorn backend.main:app --reload
+```
+
+Access the interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Use the `/detect` endpoint to upload a road image and receive structured damage detection results.
+
+**Note:** The dataset and trained model weights are not included in the Git repository. You must provide the dataset locally and train the model before running the complete pipeline.
 
 ---
 
